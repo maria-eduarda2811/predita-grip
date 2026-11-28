@@ -3,6 +3,7 @@ services:
     name: predita-grip
     runtime: python
     plan: free
+    rootDir: predita-grip-render
     buildCommand: pip install -r requirements.txt && python -m zipfile -e dados_site/cache_corridas.zip dados_site/
     startCommand: python app.py --dados base_kaggle --pasta dados_site --sem-fastf1 --host 0.0.0.0
     envVars:
