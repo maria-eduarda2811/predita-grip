@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1014">
+<title>Predita Grip: confiabilidade de pneus na F1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#corrida">
+    <span class="pneu-marca" aria-hidden="true"></span>
+    <span><strong>Predita <em>Grip</em></strong><small>confiabilidade e estratégia de pneus</small></span>
+  </a>
+  <div class="semaforos" id="semaforos" aria-label="Estado das fontes de dados"></div>
+</header>
+
+<nav class="menu" aria-label="Seções">
+  <a href="#corrida" data-vista="corrida">Corrida</a>
+  <a href="#modelo" data-vista="modelo">Modelo</a>
+  <a href="#confiabilidade" data-vista="confiabilidade">Confiabilidade</a>
+  <a href="#disponibilidade" data-vista="disponibilidade">Disponibilidade</a>
+  <a href="#estrategia" data-vista="estrategia">Estratégia</a>
+  <a href="#decisor" data-vista="decisor">Decisor</a>
+  <a href="#ao-vivo" data-vista="ao-vivo">Ao vivo</a>
+  <a href="#fontes" data-vista="fontes">Fontes de dados</a>
+  <a href="#base" data-vista="base">Base teórica</a>
+</nav>
+
+<main id="conteudo">
+
+<!-- ================================================================ CORRIDA -->
+<section class="vista" id="vista-corrida">
+  <h1>Como cada piloto usou os pneus</h1>
+  <p class="intro">Escolha uma corrida. A faixa de cada piloto mostra os stints; clique numa faixa para ver o ritmo volta a volta.</p>
+  <form class="controles" id="form-corrida">
+    <label>Ano <input type="number" id="c-ano" min="2018" max="2030" value="2025"></label>
+    <label>Corrida <select id="c-rodada"><option value="">Carregue o calendário</option></select></label>
+    <button type="button" class="secundario" id="c-calendario">Buscar calendário</button>
+    <button type="submit" id="c-carregar">Carregar corrida</button>
+    <label class="caixa"><input type="checkbox" id="c-recarregar"> ignorar cache</label>
+  </form>
+  <div id="c-meta" class="meta"></div>
+  <div class="painel"><h2>Estratégia de pneus de cada piloto</h2><div id="c-timeline" class="grafico"></div>
+    <div class="legenda-compostos"></div></div>
+  <div class="painel">
+    <div class="painel-cab"><h2 id="c-titulo-ritmo">Ritmo volta a volta</h2>
+      <label>Comparar com <select id="c-comparar"><option value="">ninguém</option></select></label>
+      <button type="button" class="secundario" id="c-ir-decisor" disabled>Ver decisões deste piloto</button></div>
+    <div id="c-ritmo" class="grafico"></div>
+    <p class="nota">Cor da linha = composto em uso. Voltas de entrada e saída do box ficam marcadas e são excluídas dos modelos.</p>
+  </div>
+</section>
+
+<!-- ================================================================= MODELO -->
+<section class="vista" id="vista-modelo">
+  <h1>Treinar o modelo</h1>
+  <p class="intro">O treino carrega as temporadas escolhidas pelas fontes disponíveis, ajusta o desgaste e a Weibull, e treina o preditor. As últimas 20% das corridas ficam de fora para teste.</p>
+  <form class="controles" id="form-treino">
+    <label>Anos (separados por vírgula) <input type="text" id="m-anos" value="2025, 2026" size="16"></label>
+    <button type="submit" id="m-treinar">Treinar modelo</button>
+  </form>
+  <div class="progresso" id="m-progresso" hidden><div class="barra"><span></span></div><p></p></div>
+  <div id="m-resumo"></div>
+</section>
+
+<!-- ========================================================= CONFIABILIDADE -->
+<section class="vista" id="vista-confiabilidade">
+  <h1>Quanto tempo o pneu aguenta</h1>
+  <p class="intro">Falha = perda de ritmo maior que o limiar em relação ao início do stint. A troca antes disso é manutenção preventiva e entra como dado censurado.</p>
+  <form class="controles" id="form-conf">
+    <label>Limiar de falha <input type="range" id="f-delta" min="0.5" max="2.5" step="0.1" value="1.0"><output id="f-delta-v">1,0 s</output></label>
+    <fieldset class="alternar"><legend>Tempos de falha</legend>
+      <label><input type="radio" name="f-metodo" value="hibrido" checked> observados + extrapolados</label>
+      <label><input type="radio" name="f-metodo" value="empirico"> só observados</label></fieldset>
+    <button type="submit">Recalcular</button>
+  </form>
+  <div class="grade-2">
+    <div class="painel"><h2>Confiabilidade R(t)</h2><div id="f-R" class="grafico"></div>
+      <p class="nota">Linha: Weibull. Degraus: Kaplan-Meier com intervalo de 95%.</p></div>
+    <div class="painel"><h2>Taxa de falha h(t)</h2><div id="f-h" class="grafico"></div>
+      <p class="nota">Escala logarítmica. Crescente = falha por desgaste (β &gt; 1).</p></div>
+  </div>
+  <div class="painel"><h2>Parâmetros por composto</h2><div id="f-tabela"></div></div>
+  <div class="grade-2">
+    <div class="painel"><h2>Vida residual média L(t)</h2><div id="f-L" class="grafico"></div>
+      <p class="nota">Quantas voltas o pneu ainda deve durar, dado que já rodou t voltas sem falhar. Na exponencial (tracejada) ela não muda com a idade: é a propriedade "sem memória".</p></div>
+    <div class="painel"><h2>Taxa de falha acumulada H(t)</h2><div id="f-H" class="grafico"></div>
+      <p class="nota">H(t) = (t/η)<sup>β</sup> + λt = −ln R(t). Inclui a taxa constante de furos, somada em série ao desgaste.</p></div>
+  </div>
+  <div class="grade-2">
+    <div class="painel"><h2>Perda de ritmo por desgaste</h2><div id="f-desgaste" class="grafico"></div>
+      <p class="nota">Já descontado o efeito do combustível. Faixa: intervalo de 95% da curva.</p></div>
+    <div class="painel"><h2>Idade ótima de troca preventiva</h2><div id="f-troca" class="grafico"></div>
+      <p class="nota">Custo médio por volta C(T) de trocar sempre com T voltas (Barlow e Proschan).</p></div>
+  </div>
+</section>
+
+<!-- ======================================================== DISPONIBILIDADE -->
+<section class="vista" id="vista-disponibilidade">
+  <h1>Disponibilidade do carro e das fontes</h1>
+  <p class="intro">O carro é tratado como um item reparável: ele opera na pista (TBF) até a parada, e a parada é o reparo (TTR, o tempo perdido no box). Daí saem MTBF, MTTR, a disponibilidade inerente Ai = MTBF / (MTBF + MTTR) e a mantenabilidade M(t).</p>
+  <form class="controles" id="form-disp">
+    <label>Circuito <select id="a-circuito"><option value="">todos</option></select></label>
+    <button type="submit">Calcular</button>
+  </form>
+  <div id="a-numeros"></div>
+  <div class="grade-2">
+    <div class="painel"><h2>Mantenabilidade M(t) da parada</h2><div id="a-M" class="grafico"></div>
+      <p class="nota">Probabilidade de a parada custar no máximo t segundos. A fórmula exponencial 1 − e<sup>−μt</sup>, com μ = 1/MTTR, supõe que a parada pode durar qualquer tempo a partir de zero; a curva observada mostra que existe um tempo mínimo.</p></div>
+    <div class="painel"><h2>Modelo de Markov de dois estados</h2><div id="a-markov" class="grafico"></div>
+      <p class="nota">Estados "na pista" e "no box", com taxas λ = 1/MTBF e μ = 1/MTTR. A probabilidade de estar na pista converge para μ/(λ+μ), que é exatamente Ai.</p></div>
+  </div>
+  <div class="painel"><h2>Por circuito</h2><div id="a-circuitos"></div></div>
+  <div class="painel"><h2>Fontes de dados como blocos de confiabilidade</h2><div id="a-fontes"></div></div>
+</section>
+
+<!-- ============================================================= ESTRATÉGIA -->
+<section class="vista" id="vista-estrategia">
+  <h1>Melhor estratégia para a corrida</h1>
+  <p class="intro">Todas as combinações de compostos e durações de stint são avaliadas. O tempo inclui desgaste, risco de falha e paradas; o Monte Carlo sorteia Safety Car e a incerteza do desgaste.</p>
+  <form class="controles" id="form-estr">
+    <label>Circuito <select id="e-circuito"></select></label>
+    <label>Voltas <input type="number" id="e-voltas" min="20" max="90"></label>
+    <label>Perda no box (s) <input type="number" id="e-perda" step="any" min="10" max="40"></label>
+    <label>Safety Car por volta <input type="number" id="e-sc" step="any" min="0" max="0.2"></label>
+    <label>Confiabilidade mínima do stint <input type="number" id="e-rmin" step="any" min="0" max="0.9" value="0.10"></label>
+    <label>Máx. paradas <select id="e-max"><option>1</option><option>2</option><option selected>3</option></select></label>
+    <button type="submit">Calcular estratégia</button>
+  </form>
+  <div class="painel"><h2>Planos de menor tempo esperado</h2><div id="e-planos" class="grafico"><p class="vazio">Ajuste os parâmetros e clique em Calcular estratégia.</p></div></div>
+  <div class="painel"><h2>Robustez: Monte Carlo</h2><div id="e-mc"></div></div>
+</section>
+
+<!-- ================================================================ DECISOR -->
+<section class="vista" id="vista-decisor">
+  <h1>Box ou fica na pista, volta a volta</h1>
+  <p class="intro">Três versões independentes do mesmo requisito decidem a cada volta: o modelo de aprendizado (A), a confiabilidade Weibull (B) e o otimizador (C). Injete um dos cinco tipos de falha em qualquer votante e compare as arquiteturas.</p>
+  <form class="controles" id="form-dec">
+    <label>Ano <input type="number" id="d-ano" value="2025" min="2018" max="2030"></label>
+    <label>Corrida <select id="d-rodada"></select></label>
+    <label>Piloto <select id="d-piloto"></select></label>
+    <fieldset class="alternar"><legend>Arquitetura</legend>
+      <label><input type="radio" name="d-arq" value="tmr" checked> TMR: votação 2-de-3</label>
+      <label><input type="radio" name="d-arq" value="dmr"> DMR: A e B</label>
+      <label><input type="radio" name="d-arq" value="reserva"> primário + reserva</label></fieldset>
+    <label class="caixa"><input type="checkbox" id="d-temporal"> votação temporal nas 3 últimas voltas</label>
+  </form>
+  <div class="injecao" id="d-injecao"></div>
+  <div class="acoes"><button type="button" id="d-rodar">Reproduzir corrida</button></div>
+  <div id="d-resumo" class="meta"></div>
+  <div class="painel"><h2>Probabilidades a cada volta</h2><div id="d-prob" class="grafico"><p class="vazio">Escolha corrida e piloto e clique em Reproduzir corrida.</p></div></div>
+  <div class="painel"><h2>Votos e decisão</h2><div id="d-votos" class="grafico"></div>
+    <p class="nota">Linha vertical: parada real. A decisão está certa quando pede BOX nas 3 voltas antes da parada.</p></div>
+  <div class="painel"><h2>Confiabilidade de cada módulo e do TMR</h2><div id="d-redund"></div></div>
+</section>
+
+<!-- ================================================================ AO VIVO -->
+<section class="vista" id="vista-ao-vivo">
+  <h1>Sessão mais recente pelo OpenF1</h1>
+  <p class="intro">Busca a última sessão publicada pelo OpenF1 (ao vivo durante um fim de semana de corrida) e aplica o decisor à última volta de cada piloto.</p>
+  <form class="controles" id="form-vivo">
+    <label>Sessão <input type="text" id="v-chave" value="latest" size="10"></label>
+    <label>Total de voltas da corrida <input type="number" id="v-total" min="1" max="90" placeholder="automático"></label>
+    <button type="submit">Buscar agora</button>
+    <label class="caixa"><input type="checkbox" id="v-auto"> atualizar a cada 30 s</label>
+  </form>
+  <div id="v-meta" class="meta"></div>
+  <div class="painel"><h2>Recomendação por piloto</h2><div id="v-tabela"><p class="vazio">Clique em Buscar agora para ler a sessão no OpenF1.</p></div></div>
+  <div class="painel"><h2>Stints até agora</h2><div id="v-timeline" class="grafico"><p class="vazio">Os stints aparecem aqui depois da busca.</p></div></div>
+</section>
+
+<!-- ================================================================= FONTES -->
+<section class="vista" id="vista-fontes">
+  <h1>Fontes de dados e tolerância a falhas</h1>
+     <p>Stints 2018–2024: <a href="https://www.kaggle.com/datasets/akashrane2609/f1-stint-data-with-aggression-scores">F1 Stint Data with Aggression Scores</a> (Kaggle, akashrane2609), licença CC BY-NC 4.0.</p>
+  <p class="intro">Cada pedido tenta as fontes na ordem abaixo. Uma fonte que falha 3 vezes seguidas tem o disjuntor aberto e é pulada por 60 s. Derrube uma fonte para ver o sistema continuar pela próxima.</p>
+  <ol class="cadeia" id="s-fontes"></ol>
+  <div class="painel"><h2>Registro de eventos</h2><div id="s-eventos"></div></div>
+</section>
+
+<!-- ================================================================= BASE -->
+<section class="vista" id="vista-base">
+  <h1>Base teórica: onde cada aula aparece</h1>
+  <p class="intro">O trabalho segue a ideia de projeto prático da Aula 5: escolher um sistema crítico, coletar dados reais, estimar a confiabilidade, simular falhas e calcular a disponibilidade. Aqui o sistema crítico é a estratégia de pneus de um carro de Fórmula 1.</p>
+  <div class="painel"><h2>As quatro tarefas do projeto prático (Aula 5)</h2>
+    <ol class="tarefas">
+      <li><b>Coletar dados reais.</b> FastF1, OpenF1 e a base Kaggle, com failover entre elas. <a href="#corrida">Corrida</a>, <a href="#fontes">Fontes de dados</a></li>
+      <li><b>Estimar a confiabilidade.</b> Weibull e exponencial com censura, Kaplan-Meier, R(t), h(t), H(t), L(t), MTTF e B10 por composto. <a href="#confiabilidade">Confiabilidade</a></li>
+      <li><b>Simular falhas.</b> Os cinco tipos de falha injetados nos votantes, fontes derrubadas e o Monte Carlo com Safety Car. <a href="#decisor">Decisor</a>, <a href="#estrategia">Estratégia</a></li>
+      <li><b>Calcular a disponibilidade.</b> MTBF, MTTR, Ai, mantenabilidade M(t), Markov e as fontes como blocos em paralelo. <a href="#disponibilidade">Disponibilidade</a></li>
+    </ol>
+    <p class="nota">Modelos pedidos: exponencial, Weibull e Markov, todos implementados.</p></div>
+  <div class="painel"><h2>Conceito de cada aula no sistema</h2><div class="tabela-rolar"><table class="base">
+    <thead><tr><th>Aula</th><th>Conceito</th><th>Como aparece no sistema</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Confiabilidade, disponibilidade; defeito, erro e falha</td><td>Defeito: servidor do FastF1 fora do ar, leitura de sensor errada. Erro: dado impossível, como a pista a 0,0 °C. Falha: entregar uma estratégia errada. A validação corta o caminho do erro antes que ele vire falha.</td></tr>
+      <tr><td>2</td><td>Curva da banheira; exponencial e Weibull; R, F, h, H, L, MTTF, MTBF, MTTR, M(t), Ai</td><td>Falha do pneu definida pelo padrão de desempenho (perda de ritmo acima do limiar). β &gt; 1 em todos os compostos: fase de envelhecimento. Vida residual L(t) usada para decidir a troca, como a aula sugere para a manutenção preventiva.</td></tr>
+      <tr><td>3</td><td>Tipos de falha: queda, omissão, temporização, resposta, arbitrária. Estratégia reativa e proativa</td><td>Os cinco tipos podem ser injetados no Decisor. Reativa: tentar novamente (retry), replicação (três fontes), check-pointing (cache e modelo salvos) e log das mensagens (registro de eventos). Proativa: autocura pelo disjuntor, que testa a fonte de novo sozinho.</td></tr>
+      <tr><td>4</td><td>Blocos em série e em paralelo; ponto único de falha; failover; simulação de falhas</td><td>O pneu é um sistema em série: desgaste e furo, R = R<sub>desgaste</sub> × e<sup>−λt</sup>. As fontes ficam em paralelo, R = 1 − Π(1 − R<sub>i</sub>). Botão Derrubar fonte para simular a falha de um link.</td></tr>
+      <tr><td>5</td><td>Sistemas críticos; redundância de hardware, software e dados; TMR</td><td>Decisor com votação tripla modular e as quatro tarefas do projeto prático.</td></tr>
+      <tr><td>6</td><td>Redundância passiva, ativa e híbrida; detecção e recuperação</td><td>Primário + reserva = passiva. TMR com os três votantes sempre rodando = ativa. TMR que se reconfigura ao perder votantes e cai para o modo seguro = híbrida.</td></tr>
+      <tr><td>7</td><td>Redundância de informação espacial e temporal; replicação</td><td>Espacial: a mesma corrida disponível em três fontes. Temporal: cópia em disco (cache) de cada corrida e do modelo treinado.</td></tr>
+      <tr><td>8</td><td>Retry, TMR temporal, votação e média temporal, rollback</td><td>Retry com recuo exponencial nas fontes. Média temporal de 3 voltas para detectar a falha do pneu. Votação temporal opcional da decisão nas 3 últimas voltas.</td></tr>
+      <tr><td>9</td><td>Diversidade de software, N-versões, TMR, hot standby, TMR x DMR</td><td>Três versões do mesmo requisito, com métodos diferentes. DMR que detecta a discrepância mas vai para o modo seguro. Comparação da confiabilidade prevista para o TMR (3R² − 2R³ com módulos independentes) com a observada.</td></tr>
+    </tbody></table></div></div>
+</section>
+
+</main>
+
+<div id="dica" class="dica" role="tooltip" hidden></div>
+<div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+<script src="{{ url_for('static', filename='graficos.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
